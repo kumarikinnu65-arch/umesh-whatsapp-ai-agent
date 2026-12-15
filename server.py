@@ -33,14 +33,46 @@ def log_event(event: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def smart_fallback_reply(user_text: str) -> str:
+    """Rule-based smart Hindi/Hinglish reply when Gemini API key is not set."""
+    q = user_text.lower().strip()
+    if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget")):
+        return (
+            "हमारा चार्ज प्रोजेक्ट के हिसाब से होता है:\n"
+            "• 24/7 WhatsApp AI चैटबॉट\n"
+            "• YouTube/Reels ऑटो-पायलट\n"
+            "• कस्टम बिज़नेस AI एजेंट\n\n"
+            "अपना नाम और काम बताएँ या +91 9296462396 पर कॉल/मैसेज करें, हम तुरंत सही रेट बता देंगे।"
+        )
+    if any(w in q for w in ("youtube", "reel", "insta", "video", "1")):
+        return (
+            "YouTube & Reels Auto-Pilot में रोज़ ऑटोमैटिक वीडियो बनते हैं, थंबनेल लगते हैं और तय समय पर अपलोड हो जाते हैं।\n"
+            "डेमो या ऑर्डर के लिए अपना नाम लिखें या +91 9296462396 पर संपर्क करें।"
+        )
+    if any(w in q for w in ("whatsapp", "bot", "chat", "auto", "2")):
+        return (
+            "24/7 WhatsApp AI चैटबॉट आपके ग्राहकों के हर सवाल का तुरंत जवाब देता है और लीड्स सेव करता है (चाहे आपका फोन बंद ही क्यों न हो)।\n"
+            "अपने बिज़नेस के लिए लगवाने हेतु अपना नाम लिखें या +91 9296462396 पर बात करें।"
+        )
+    if any(w in q for w in ("agent", "custom", "business", "3")):
+        return (
+            "Custom Business AI Agent आपकी कंपनी के हिसाब से काम, डेटा एंट्री, अपॉइंटमेंट और कस्टमर सपोर्ट खुद संभालता है।\n"
+            "शुरू करने के लिए अपना नाम और बिज़नेस बताएँ (+91 9296462396)।"
+        )
+    return (
+        "नमस्ते! *Umesh AI Automation* में आपका स्वागत है।\n"
+        "हम ये सर्विसेज़ देते हैं:\n"
+        "1️⃣ YouTube & Reels Auto-Pilot\n"
+        "2️⃣ 24/7 WhatsApp AI Chatbot\n"
+        "3️⃣ Custom Business AI Agents\n\n"
+        "जानकारी के लिए *1, 2, 3* या *Price* लिखकर भेजें, या सीधे +91 9296462396 पर संपर्क करें।"
+    )
+
+
 def generate_ai_reply(user_text: str, sender: str = "customer") -> str:
     """Generate a reply using Gemini API if configured, otherwise a smart fallback."""
     if not GEMINI_API_KEY:
-        return (
-            "नमस्ते! Umesh AI Automation में आपका स्वागत है। "
-            "हम YouTube/Reels ऑटोमेशन, 24/7 WhatsApp AI चैटबॉट और कस्टम AI एजेंट बनाते हैं। "
-            "अधिक जानकारी के लिए +91 9296462396 पर संपर्क करें।"
-        )
+        return smart_fallback_reply(user_text)
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
