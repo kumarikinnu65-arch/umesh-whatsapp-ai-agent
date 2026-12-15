@@ -154,6 +154,23 @@ class WhatsAppHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
+        if parsed.path == "/privacy":
+            html = (
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<title>Privacy Policy - Umesh AI Automation</title></head>"
+                "<body style='font-family:sans-serif;max-width:640px;margin:40px auto;padding:16px'>"
+                "<h1>Privacy Policy</h1>"
+                "<p>Umesh AI Automation uses WhatsApp Cloud API solely to reply to customer inquiries "
+                "sent directly to our business account. Contact: +91 9296462396.</p>"
+                "</body></html>"
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
         if parsed.path in ("/", "/test-reply"):
             html = """<!doctype html>
 <html lang="hi">
