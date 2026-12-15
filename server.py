@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Stdlib-only WhatsApp Cloud API AI Auto-Reply Server for Umesh."""
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlparse
+import urllib.error
+import urllib.request
+
+PORT = int(os.environ.get("PORT", "8790"))
+VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "umesh_jarvis_verify_123")
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
+PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
+
+SYSTEM_PROMPT = (
+    "You are Umesh AI Automation's helpful WhatsApp assistant. "
+    "Reply politely in simple Hindi or Hinglish (matching the customer's language), "
+    "keep replies short (2-4 lines), and mention our services: "
+    "YouTube & Reels Auto-Pilot, 24/7 WhatsApp AI Chatbot, and Custom Business AI Agents. "
+    "Contact: +91 9296462396."
+)
+
+
+def log_event(event: dict) -> None:
+    """Append an interaction record as a JSON line."""
+    record = {"ts": datetime.now(timezone.utc).isoformat(), **event}
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def generate_ai_reply(user_text: str, sender: str = "customer") -> str:
+    """Generate a reply using Gemini API if configured, otherwise a smart fallback."""
+    if not GEMINI_API_KEY:
+        return (
+            "नमस्ते! Umesh AI Automation में आपका स्वागत है। "
+            "हम YouTube/Reels ऑटोमेशन, 24/7 WhatsApp AI चैटबॉट और कस्टम AI एजेंट बनाते हैं। "
+            "अधिक जानकारी के लिए +91 9296462396 पर संपर्क करें।"
+        )
+
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    )
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": f"Customer ({sender}): {user_text}"}]}],
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 220},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        parts = data["candidates"][0]["content"]["parts"]
+        reply = "".join(p.get("text", "") for p in parts).strip()
+        if reply:
+            return reply
+    except Exception as exc:
+        log_event({"type": "gemini_error", "error": str(exc)})
+
+    return (
+        "नमस्ते! आपका संदेश मिल गया है। Umesh AI Automation की टीम जल्द ही आपसे संपर्क करेगी "
+        "(+91 9296462396)।"
+    )
+
+
+def send_whatsapp_message(to_number: str, text: str) -> tuple[bool, str]:
+    """Send a text message via Meta WhatsApp Cloud API."""
+    if not WHATSAPP_TOKEN or not PHONE_NUMBER_ID:
+        return False, "WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID is not set"
+
+    url = f"https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages"
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "text",
+        "text": {"body": text},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return True, resp.read().decode("utf-8")
+    except urllib.error.HTTPError as err:
+        return False, f"HTTP {err.code}: {err.read().decode('utf-8', errors='replace')}"
+    except Exception as exc:
+        return False, str(exc)
+
+
+class WhatsAppHandler(BaseHTTPRequestHandler):
+    """HTTP handler for Meta WhatsApp webhook and local testing."""
+
+    def _send_json(self, status: int, body: dict) -> None:
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0:
+            return {}
+        return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path in ("/", "/test-reply"):
+            html = """<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Umesh WhatsApp AI Bot Test</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0b141a;color:#e9edef;margin:0;padding:16px}
+  .card{max-width:520px;margin:0 auto;background:#111b21;border-radius:14px;padding:16px;border:1px solid #222e35}
+  h2{margin:0 0 8px;color:#25d366;font-size:18px}
+  p{margin:0 0 12px;color:#8696a0;font-size:13px}
+  #log{background:#0b141a;border-radius:10px;padding:12px;min-height:180px;max-height:320px;overflow:auto;margin-bottom:12px}
+  .msg{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.4}
+  .u{background:#005c4b;margin-left:20%}
+  .b{background:#202c33;margin-right:10%}
+  .row{display:flex;gap:8px}
+  input{flex:1;padding:10px;border-radius:8px;border:1px solid #2a3942;background:#202c33;color:#fff;font-size:15px}
+  button{padding:10px 16px;border-radius:8px;border:none;background:#25d366;color:#000;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>WhatsApp AI Bot — Live Test</h2>
+  <p>कोई भी कस्टमर मैसेज लिखकर टेस्ट करें (Port 8790)</p>
+  <div id="log"><div class="msg b">नमस्ते! कोई भी सवाल पूछें, मैं AI बॉट की तरह जवाब दूँगा।</div></div>
+  <div class="row">
+    <input id="inp" placeholder="जैसे: Aap kya service dete ho?" />
+    <button onclick="sendMsg()">Send</button>
+  </div>
+</div>
+<script>
+async function sendMsg(){
+  const inp=document.getElementById('inp'), log=document.getElementById('log');
+  const text=inp.value.trim(); if(!text) return;
+  log.innerHTML += '<div class="msg u"></div>';
+  log.lastChild.textContent = text;
+  inp.value='';
+  const r = await fetch('/test-reply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+  const d = await r.json();
+  log.innerHTML += '<div class="msg b"></div>';
+  log.lastChild.textContent = d.reply || JSON.stringify(d);
+  log.scrollTop = log.scrollHeight;
+}
+document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg()});
+</script>
+</body>
+</html>""".encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
+        if parsed.path == "/health":
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "service": "umesh-whatsapp-ai-agent",
+                    "whatsapp_configured": bool(WHATSAPP_TOKEN and PHONE_NUMBER_ID),
+                    "gemini_configured": bool(GEMINI_API_KEY),
+                },
+            )
+            return
+
+        if parsed.path == "/webhook":
+            qs = parse_qs(parsed.query)
+            mode = qs.get("hub.mode", [""])[0]
+            token = qs.get("hub.verify_token", [""])[0]
+            challenge = qs.get("hub.challenge", [""])[0]
+            if mode == "subscribe" and token == VERIFY_TOKEN:
+                raw = challenge.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self._send_json(403, {"error": "Verification failed"})
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        try:
+            body = self._read_json()
+        except Exception as exc:
+            self._send_json(400, {"error": f"Invalid JSON: {exc}"})
+            return
+
+        if parsed.path == "/test-reply":
+            msg = str(body.get("message", "")).strip()
+            sender = str(body.get("sender", "test_user"))
+            if not msg:
+                self._send_json(400, {"error": "Missing 'message'"})
+                return
+            reply = generate_ai_reply(msg, sender=sender)
+            log_event({"type": "local_test", "sender": sender, "in": msg, "out": reply})
+            self._send_json(200, {"ok": True, "reply": reply})
+            return
+
+        if parsed.path == "/webhook":
+            handled = []
+            for entry in body.get("entry", []):
+                for change in entry.get("changes", []):
+                    value = change.get("value", {})
+                    for msg in value.get("messages", []):
+                        if msg.get("type") != "text":
+                            continue
+                        sender = msg.get("from", "")
+                        text = msg.get("text", {}).get("body", "").strip()
+                        if not sender or not text:
+                            continue
+                        reply = generate_ai_reply(text, sender=sender)
+                        sent, info = send_whatsapp_message(sender, reply)
+                        log_event(
+                            {
+                                "type": "whatsapp_msg",
+                                "sender": sender,
+                                "in": text,
+                                "out": reply,
+                                "sent": sent,
+                                "info": info,
+                            }
+                        )
+                        handled.append({"sender": sender, "sent": sent})
+            self._send_json(200, {"ok": True, "handled": handled})
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def log_message(self, fmt: str, *args) -> None:
+        print(f"[whatsapp-ai] {self.address_string()} - {fmt % args}")
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), WhatsAppHandler)
+    print(f"WhatsApp AI Auto-Reply server running on http://0.0.0.0:{PORT}")
+    server.serve_forever()
