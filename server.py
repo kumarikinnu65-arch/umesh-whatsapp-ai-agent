@@ -12,8 +12,13 @@ import urllib.request
 PORT = int(os.environ.get("PORT", "8790"))
 VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "umesh_jarvis_verify_123")
 WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
-PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
-WABA_ID = os.environ.get("WHATSAPP_WABA_ID", "2060186644694031")
+PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "1416938234846258")
+WABA_ID = os.environ.get("WHATSAPP_WABA_ID", "1169247175470423")
+# Switch automatically from Meta test IDs to the registered +91 72960 11677 production IDs
+if PHONE_NUMBER_ID in ("", "1528986460297038"):
+    PHONE_NUMBER_ID = "1416938234846258"
+if WABA_ID in ("", "2060186644694031"):
+    WABA_ID = "1169247175470423"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
