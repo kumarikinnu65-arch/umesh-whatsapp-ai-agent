@@ -17,6 +17,8 @@ WABA_ID = os.environ.get("WHATSAPP_WABA_ID", "2060186644694031")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
+BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "https://umesh-whatsapp-ai-agent.onrender.com").rstrip("/")
+POSTER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "poster.png")
 
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's helpful WhatsApp assistant. "
@@ -60,13 +62,19 @@ def smart_fallback_reply(user_text: str) -> str:
             "Custom Business AI Agent आपकी कंपनी के हिसाब से काम, डेटा एंट्री, अपॉइंटमेंट और कस्टमर सपोर्ट खुद संभालता है।\n"
             "शुरू करने के लिए अपना नाम और बिज़नेस बताएँ (+91 9296462396)।"
         )
+    if any(w in q for w in ("edit", "thumb", "4")):
+        return (
+            "Video Editing & 3D Thumbnails में हम हाई-CTR थंबनेल और वायरल रील्स/वीडियो एडिटिंग करते हैं।\n"
+            "डेमो या ऑर्डर के लिए +91 9296462396 पर संपर्क करें।"
+        )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot\n"
-        "3️⃣ Custom Business AI Agents\n\n"
-        "जानकारी के लिए *1, 2, 3* या *Price* लिखकर भेजें, या सीधे +91 9296462396 पर संपर्क करें।"
+        "3️⃣ Video Editing & 3D Thumbnails\n"
+        "4️⃣ Custom Business AI Agents\n\n"
+        "जानकारी के लिए *1, 2, 3, 4* या *Price* लिखकर भेजें, या सीधे +91 9296462396 पर संपर्क करें।"
     )
 
 
@@ -117,6 +125,39 @@ def send_whatsapp_message(to_number: str, text: str) -> tuple[bool, str]:
         "to": to_number,
         "type": "text",
         "text": {"body": text},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return True, resp.read().decode("utf-8")
+    except urllib.error.HTTPError as err:
+        return False, f"HTTP {err.code}: {err.read().decode('utf-8', errors='replace')}"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def send_whatsapp_image(to_number: str, image_url: str, caption: str = "") -> tuple[bool, str]:
+    """Send an image message via Meta WhatsApp Cloud API."""
+    if not WHATSAPP_TOKEN or not PHONE_NUMBER_ID:
+        return False, "WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID is not set"
+
+    url = f"https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages"
+    image_obj = {"link": image_url}
+    if caption:
+        image_obj["caption"] = caption
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "image",
+        "image": image_obj,
     }
     req = urllib.request.Request(
         url,
@@ -227,6 +268,19 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
             self.wfile.write(html)
             return
 
+        if parsed.path == "/poster.png":
+            if os.path.exists(POSTER_PATH):
+                with open(POSTER_PATH, "rb") as f:
+                    raw = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self._send_json(404, {"error": "Poster not found"})
+            return
+
         if parsed.path == "/logs":
             lines = []
             if os.path.exists(LOG_FILE):
@@ -299,6 +353,15 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                             continue
                         reply = generate_ai_reply(text, sender=sender)
                         sent, info = send_whatsapp_message(sender, reply)
+                        poster_sent = False
+                        if os.path.exists(POSTER_PATH) and any(
+                            w in text.lower() for w in ("hi", "hello", "hey", "namaste", "radhe", "poster", "menu", "service", "1", "2", "3", "4")
+                        ):
+                            poster_sent, _ = send_whatsapp_image(
+                                sender,
+                                f"{BASE_URL}/poster.png",
+                                "Umesh AI Automation — +91 9296462396",
+                            )
                         log_event(
                             {
                                 "type": "whatsapp_msg",
@@ -306,10 +369,11 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                                 "in": text,
                                 "out": reply,
                                 "sent": sent,
+                                "poster_sent": poster_sent,
                                 "info": info,
                             }
                         )
-                        handled.append({"sender": sender, "sent": sent})
+                        handled.append({"sender": sender, "sent": sent, "poster_sent": poster_sent})
             self._send_json(200, {"ok": True, "handled": handled})
             return
 
