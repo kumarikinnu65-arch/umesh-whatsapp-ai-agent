@@ -13,6 +13,7 @@ PORT = int(os.environ.get("PORT", "8790"))
 VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "umesh_jarvis_verify_123")
 WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
 PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+WABA_ID = os.environ.get("WHATSAPP_WABA_ID", "2060186644694031")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
@@ -60,7 +61,7 @@ def smart_fallback_reply(user_text: str) -> str:
             "शुरू करने के लिए अपना नाम और बिज़नेस बताएँ (+91 9296462396)।"
         )
     return (
-        "नमस्ते! *Umesh AI Automation* में आपका स्वागत है।\n"
+        "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot\n"
@@ -100,7 +101,7 @@ def generate_ai_reply(user_text: str, sender: str = "customer") -> str:
         log_event({"type": "gemini_error", "error": str(exc)})
 
     return (
-        "नमस्ते! आपका संदेश मिल गया है। Umesh AI Automation की टीम जल्द ही आपसे संपर्क करेगी "
+        "राधे-राधे! आपका संदेश मिल गया है। Umesh AI Automation की टीम जल्द ही आपसे संपर्क करेगी "
         "(+91 9296462396)।"
     )
 
@@ -226,6 +227,14 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
             self.wfile.write(html)
             return
 
+        if parsed.path == "/logs":
+            lines = []
+            if os.path.exists(LOG_FILE):
+                with open(LOG_FILE, "r", encoding="utf-8") as f:
+                    lines = f.read().splitlines()[-15:]
+            self._send_json(200, {"ok": True, "count": len(lines), "logs": lines})
+            return
+
         if parsed.path == "/health":
             self._send_json(
                 200,
@@ -276,6 +285,7 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
             return
 
         if parsed.path == "/webhook":
+            log_event({"type": "webhook_hit", "keys": list(body.keys())})
             handled = []
             for entry in body.get("entry", []):
                 for change in entry.get("changes", []):
@@ -309,7 +319,29 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
         print(f"[whatsapp-ai] {self.address_string()} - {fmt % args}")
 
 
+def subscribe_waba() -> None:
+    """Subscribe this Meta App to the WABA so incoming messages trigger /webhook."""
+    if not WHATSAPP_TOKEN or not WABA_ID:
+        return
+    url = f"https://graph.facebook.com/v21.0/{WABA_ID}/subscribed_apps"
+    req = urllib.request.Request(
+        url,
+        data=b"{}",
+        headers={
+            "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            log_event({"type": "waba_subscribe", "ok": True, "resp": resp.read().decode("utf-8")})
+    except Exception as exc:
+        log_event({"type": "waba_subscribe", "ok": False, "error": str(exc)})
+
+
 if __name__ == "__main__":
+    subscribe_waba()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), WhatsAppHandler)
     print(f"WhatsApp AI Auto-Reply server running on http://0.0.0.0:{PORT}")
     server.serve_forever()
