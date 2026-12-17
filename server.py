@@ -24,6 +24,8 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "https://umesh-whatsapp-ai-agent.onrender.com").rstrip("/")
 POSTER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "poster.png")
+ADMIN_WHATSAPP = os.environ.get("ADMIN_WHATSAPP", "919296462396")
+CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "कॉल", "बात", "नंबर")
 
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's helpful WhatsApp assistant. "
@@ -72,6 +74,12 @@ def smart_fallback_reply(user_text: str) -> str:
             "Video Editing & 3D Thumbnails में हम हाई-CTR थंबनेल और वायरल रील्स/वीडियो एडिटिंग करते हैं।\n"
             "डेमो या ऑर्डर के लिए +91 9296462396 पर संपर्क करें।"
         )
+    if any(w in q for w in CALL_KEYWORDS):
+        return (
+            "📞 *सीधे कॉल पर बात करने के लिए:*\n"
+            "👉 *+91 9296462396* पर अभी कॉल करें!\n\n"
+            "आपकी कॉल-बैक रिक्वेस्ट नोट कर ली गई है — उमेश जी जल्द ही आपसे संपर्क करेंगे। 🙏"
+        )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
         "हम ये सर्विसेज़ देते हैं:\n"
@@ -79,7 +87,7 @@ def smart_fallback_reply(user_text: str) -> str:
         "2️⃣ 24/7 WhatsApp AI Chatbot\n"
         "3️⃣ Video Editing & 3D Thumbnails\n"
         "4️⃣ Custom Business AI Agents\n\n"
-        "जानकारी के लिए *1, 2, 3, 4* या *Price* लिखकर भेजें, या सीधे +91 9296462396 पर संपर्क करें।"
+        "जानकारी के लिए *1, 2, 3, 4*, *Price* या *Call* लिखकर भेजें, या सीधे +91 9296462396 पर कॉल करें।"
     )
 
 
@@ -367,6 +375,13 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                                 f"{BASE_URL}/poster.png",
                                 "Umesh AI Automation — +91 9296462396",
                             )
+                        if any(w in text.lower() for w in CALL_KEYWORDS):
+                            log_event({"type": "callback_request", "sender": sender, "in": text})
+                            if ADMIN_WHATSAPP:
+                                send_whatsapp_message(
+                                    ADMIN_WHATSAPP,
+                                    f"📞 *नई कॉल-बैक रिक्वेस्ट!*\nग्राहक: +{sender}\nमैसेज: {text}",
+                                )
                         log_event(
                             {
                                 "type": "whatsapp_msg",
