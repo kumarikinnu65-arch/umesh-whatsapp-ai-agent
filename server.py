@@ -28,11 +28,15 @@ ADMIN_WHATSAPP = os.environ.get("ADMIN_WHATSAPP", "919296462396")
 CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "कॉल", "बात", "नंबर")
 
 SYSTEM_PROMPT = (
-    "You are Umesh AI Automation's helpful WhatsApp assistant. "
-    "Reply politely in simple Hindi or Hinglish (matching the customer's language), "
-    "keep replies short (2-4 lines), and mention our services: "
-    "YouTube & Reels Auto-Pilot, 24/7 WhatsApp AI Chatbot, and Custom Business AI Agents. "
-    "Contact: +91 9296462396."
+    "You are Umesh AI Automation's high-converting Hindi/Hinglish AI Sales Closer on WhatsApp. "
+    "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time 85% OFF prices: "
+    "24/7 WhatsApp AI Bot (₹999), Viral 3D Thumbnails (₹499), YouTube & Reels Auto-Pilot (₹1,499), Custom AI Agents (₹1,999). "
+    "Always ask for their Name + Business/Channel to book their order, and give WhatsApp Bot: +91 72960 11677 or Call: +91 9296462396."
+)
+HOT_LEAD_KEYWORDS = (
+    "price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget",
+    "buy", "order", "book", "chahiye", "lagwana", "banwana", "interested",
+    "demo", "discount", "offer", "upi", "pay", "payment",
 )
 
 
@@ -44,15 +48,23 @@ def log_event(event: dict) -> None:
 
 
 def smart_fallback_reply(user_text: str) -> str:
-    """Rule-based smart Hindi/Hinglish reply when Gemini API key is not set."""
+    """Rule-based Hindi/Hinglish AI Sales Closer when Gemini API key is not set."""
     q = user_text.lower().strip()
-    if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget")):
+    if any(w in q for w in ("order", "buy", "book", "chahiye", "lagwana", "banwana", "interested", "upi", "pay", "payment")):
         return (
-            "हमारा चार्ज प्रोजेक्ट के हिसाब से होता है:\n"
-            "• 24/7 WhatsApp AI चैटबॉट\n"
-            "• YouTube/Reels ऑटो-पायलट\n"
-            "• कस्टम बिज़नेस AI एजेंट\n\n"
-            "अपना नाम और काम बताएँ या +91 9296462396 पर कॉल/मैसेज करें, हम तुरंत सही रेट बता देंगे।"
+            "बहुत बढ़िया! 🎉 आपका ऑर्डर कन्फर्म करने के लिए बस ये 2 बातें लिखकर भेज दें:\n"
+            "1️⃣ आपका **नाम**\n"
+            "2️⃣ कौन सी सर्विस चाहिए (*WhatsApp Bot ₹999*, *3D Thumbnail ₹499*, या *Reels/YouTube Automation ₹1,499*)\n\n"
+            "हमारी टीम तुरंत आपसे संपर्क करेगी या सीधे *+91 9296462396* पर कॉल करें! 🙏"
+        )
+    if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
+        return (
+            "🔥 *आज का स्पेशल 85% OFF ऑफर:*\n"
+            "• *24/7 WhatsApp AI Bot:* ₹999 (1 दिन में सेटअप)\n"
+            "• *Viral 3D Thumbnail / Reel Edit:* ₹499 से शुरू\n"
+            "• *YouTube & Reels Auto-Pilot:* ₹1,499\n"
+            "• *Custom Business AI Agent:* ₹1,999\n\n"
+            "ऑर्डर बुक करने के लिए *Order* लिखें, मैसेज करें *+91 72960 11677*, या कॉल करें *+91 9296462396*।"
         )
     if any(w in q for w in ("youtube", "reel", "insta", "video", "1")):
         return (
@@ -381,6 +393,13 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                                 send_whatsapp_message(
                                     ADMIN_WHATSAPP,
                                     f"📞 *नई कॉल-बैक रिक्वेस्ट!*\nग्राहक: +{sender}\nमैसेज: {text}",
+                                )
+                        elif any(w in text.lower() for w in HOT_LEAD_KEYWORDS):
+                            log_event({"type": "hot_lead", "sender": sender, "in": text})
+                            if ADMIN_WHATSAPP:
+                                send_whatsapp_message(
+                                    ADMIN_WHATSAPP,
+                                    f"🔥 *नया गरम ग्राहक (Sales Lead)!*\nनंबर: +{sender}\nमैसेज: {text}",
                                 )
                         log_event(
                             {
