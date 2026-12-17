@@ -54,10 +54,14 @@ def smart_fallback_reply(user_text: str) -> str:
     q = user_text.lower().strip()
     if any(w in q for w in ("order", "buy", "book", "chahiye", "lagwana", "banwana", "interested", "upi", "pay", "payment")):
         return (
-            "बहुत बढ़िया! 🎉 आपका ऑर्डर कन्फर्म करने के लिए बस ये 2 बातें लिखकर भेज दें:\n"
-            "1️⃣ आपका **नाम**\n"
-            "2️⃣ कौन सी सर्विस चाहिए (*WhatsApp Bot ₹999*, *3D Thumbnail ₹499*, या *Reels/YouTube Automation ₹1,499*)\n\n"
-            "हमारी टीम तुरंत आपसे संपर्क करेगी या सीधे *+91 9296462396* पर कॉल करें! 🙏"
+            "बहुत बढ़िया! 🎉 आपका ऑर्डर बुक करने के लिए:\n"
+            "📞 सीधे कॉल या WhatsApp करें: *+91 9296462396*\n\n"
+            "कृपया बताएं आपको कौन सी सर्विस चाहिए:\n"
+            "• YouTube & Reels Auto-Pilot (₹1,499)\n"
+            "• 24/7 WhatsApp AI Chatbot (₹999)\n"
+            "• Reel Editing & 3D Thumbnails (₹499 से)\n"
+            "• Custom Business AI Agents (₹1,999)\n\n"
+            "💡 *शर्त:* काम शुरू करने के लिए *50% पहले पेमेंट* (Advance) रहेगा। 🙏"
         )
     if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
         return (
@@ -92,17 +96,19 @@ def smart_fallback_reply(user_text: str) -> str:
         return (
             "📞 *सीधे कॉल पर बात करने के लिए:*\n"
             "👉 *+91 9296462396* पर अभी कॉल करें!\n\n"
-            "आपकी कॉल-बैक रिक्वेस्ट नोट कर ली गई है — उमेश जी जल्द ही आपसे संपर्क करेंगे। 🙏"
+            "कृपया बताएं आपको कौन सी सर्विस चाहिए (*1, 2, 3, 4*)?\n"
+            "💡 *नोट:* काम शुरू करने के लिए *50% पहले पेमेंट* (Advance) रहेगा। 🙏"
         )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
-        "🔥 *स्पेशल ऑफर: 10 जनवरी तक 95% छूट!*\n\n"
+        "🔥 *स्पेशल ऑफर: 10 जनवरी तक 95% तक छूट!*\n\n"
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot (₹1,499)\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
         "3️⃣ Reel Editing & 3D Thumbnails (₹499 से)\n"
         "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
-        "जानकारी के लिए *1, 2, 3, 4* लिखें, या ऑर्डर/कॉल के लिए *Order* या *Call* लिखकर भेजें।"
+        "जानकारी के लिए *1, 2, 3, 4* लिखें।\n"
+        "अगर आप इंटरेस्टेड हैं तो *Call* लिखें! (10 जनवरी तक ऑफर लागू)"
     )
 
 
@@ -382,14 +388,6 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                         reply = generate_ai_reply(text, sender=sender)
                         sent, info = send_whatsapp_message(sender, reply)
                         poster_sent = False
-                        if os.path.exists(POSTER_PATH) and any(
-                            w in text.lower() for w in ("hi", "hello", "hey", "namaste", "radhe", "poster", "menu", "service", "1", "2", "3", "4")
-                        ):
-                            poster_sent, _ = send_whatsapp_image(
-                                sender,
-                                f"{BASE_URL}/poster.png",
-                                "Umesh AI Automation — 10 जनवरी तक 95% छूट! ऑर्डर के लिए 'Order' या 'Call' लिखें।",
-                            )
                         if any(w in text.lower() for w in CALL_KEYWORDS):
                             log_event({"type": "callback_request", "sender": sender, "in": text})
                             if ADMIN_WHATSAPP:
