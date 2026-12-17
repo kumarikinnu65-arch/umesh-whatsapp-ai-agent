@@ -393,14 +393,14 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                             if ADMIN_WHATSAPP:
                                 send_whatsapp_message(
                                     ADMIN_WHATSAPP,
-                                    f"📞 *नई कॉल-बैक रिक्वेस्ट!*\nग्राहक: +{sender}\nमैसेज: {text}",
+                                    f"🔔 *[सिर्फ आपके लिए अलर्ट — ग्राहक को नहीं दिखेगा]*\n📞 *नई कॉल-बैक रिक्वेस्ट!*\nग्राहक नंबर: +{sender}\nमैसेज: {text}",
                                 )
                         elif any(w in text.lower() for w in HOT_LEAD_KEYWORDS):
                             log_event({"type": "hot_lead", "sender": sender, "in": text})
                             if ADMIN_WHATSAPP:
                                 send_whatsapp_message(
                                     ADMIN_WHATSAPP,
-                                    f"🔥 *नया गरम ग्राहक (Sales Lead)!*\nनंबर: +{sender}\nमैसेज: {text}",
+                                    f"🔔 *[सिर्फ आपके लिए अलर्ट — ग्राहक को नहीं दिखेगा]*\n🔥 *नया गरम ग्राहक (Hot Lead)!*\nग्राहक नंबर: +{sender}\nमैसेज: {text}",
                                 )
                         log_event(
                             {
