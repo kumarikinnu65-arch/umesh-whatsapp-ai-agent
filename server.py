@@ -32,7 +32,8 @@ SYSTEM_PROMPT = (
     "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time offer: "
     "10 जनवरी तक 95% छूट (95% OFF): "
     "24/7 WhatsApp AI Bot (₹999), Viral 3D Thumbnails (₹499), YouTube & Reels Auto-Pilot (₹1,499), Custom AI Agents (₹1,999). "
-    "Always ask for their Name + Business/Channel to book their order, and give WhatsApp Bot: +91 72960 11677 or Call: +91 9296462396."
+    "Do NOT share the personal phone number on first greeting or general inquiry; "
+    "share +91 9296462396 ONLY when the customer explicitly asks to buy/order/call."
 )
 HOT_LEAD_KEYWORDS = (
     "price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget",
@@ -65,27 +66,27 @@ def smart_fallback_reply(user_text: str) -> str:
             "• *Viral 3D Thumbnail / Reel Edit:* ₹499 से शुरू\n"
             "• *YouTube & Reels Auto-Pilot:* ₹1,499\n"
             "• *Custom Business AI Agent:* ₹1,999\n\n"
-            "ऑर्डर बुक करने के लिए *Order* लिखें, मैसेज करें *+91 72960 11677*, या कॉल करें *+91 9296462396*।"
+            "ऑर्डर बुक करने के लिए *Order* लिखें, या सीधे बात करने के लिए *Call* लिखें।"
         )
     if any(w in q for w in ("youtube", "reel", "insta", "video", "1")):
         return (
             "YouTube & Reels Auto-Pilot में रोज़ ऑटोमैटिक वीडियो बनते हैं, थंबनेल लगते हैं और तय समय पर अपलोड हो जाते हैं।\n"
-            "डेमो या ऑर्डर के लिए अपना नाम लिखें या +91 9296462396 पर संपर्क करें।"
+            "लेने के लिए *Order* लिखें या बात करने के लिए *Call* लिखें।"
         )
     if any(w in q for w in ("whatsapp", "bot", "chat", "auto", "2")):
         return (
             "24/7 WhatsApp AI चैटबॉट आपके ग्राहकों के हर सवाल का तुरंत जवाब देता है और लीड्स सेव करता है (चाहे आपका फोन बंद ही क्यों न हो)।\n"
-            "अपने बिज़नेस के लिए लगवाने हेतु अपना नाम लिखें या +91 9296462396 पर बात करें।"
+            "लगवाने के लिए *Order* लिखें या बात करने के लिए *Call* लिखें।"
         )
     if any(w in q for w in ("agent", "custom", "business", "3")):
         return (
             "Custom Business AI Agent आपकी कंपनी के हिसाब से काम, डेटा एंट्री, अपॉइंटमेंट और कस्टमर सपोर्ट खुद संभालता है।\n"
-            "शुरू करने के लिए अपना नाम और बिज़नेस बताएँ (+91 9296462396)।"
+            "ऑर्डर करने के लिए *Order* लिखें या *Call* लिखें।"
         )
     if any(w in q for w in ("edit", "thumb", "4")):
         return (
             "Reel Editing & 3D Thumbnails में हम हाई-CTR थंबनेल और वायरल रील्स/वीडियो एडिटिंग करते हैं।\n"
-            "डेमो या ऑर्डर के लिए +91 9296462396 पर संपर्क करें।"
+            "ऑर्डर करने के लिए *Order* लिखें या *Call* लिखें।"
         )
     if any(w in q for w in CALL_KEYWORDS):
         return (
@@ -101,7 +102,7 @@ def smart_fallback_reply(user_text: str) -> str:
         "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
         "3️⃣ Reel Editing & 3D Thumbnails (₹499 से)\n"
         "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
-        "जानकारी या ऑर्डर के लिए *1, 2, 3, 4*, *Order* या *Call* लिखकर भेजें, या सीधे +91 9296462396 पर कॉल करें।"
+        "जानकारी के लिए *1, 2, 3, 4* लिखें, या ऑर्डर/कॉल के लिए *Order* या *Call* लिखकर भेजें।"
     )
 
 
@@ -387,7 +388,7 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                             poster_sent, _ = send_whatsapp_image(
                                 sender,
                                 f"{BASE_URL}/poster.png",
-                                "Umesh AI Automation — +91 9296462396",
+                                "Umesh AI Automation — 10 जनवरी तक 95% छूट! ऑर्डर के लिए 'Order' या 'Call' लिखें।",
                             )
                         if any(w in text.lower() for w in CALL_KEYWORDS):
                             log_event({"type": "callback_request", "sender": sender, "in": text})
