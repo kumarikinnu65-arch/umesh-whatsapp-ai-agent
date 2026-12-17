@@ -29,7 +29,8 @@ CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "क�
 
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's high-converting Hindi/Hinglish AI Sales Closer on WhatsApp. "
-    "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time 85% OFF prices: "
+    "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time offer: "
+    "10 जनवरी तक 95% छूट (95% OFF): "
     "24/7 WhatsApp AI Bot (₹999), Viral 3D Thumbnails (₹499), YouTube & Reels Auto-Pilot (₹1,499), Custom AI Agents (₹1,999). "
     "Always ask for their Name + Business/Channel to book their order, and give WhatsApp Bot: +91 72960 11677 or Call: +91 9296462396."
 )
@@ -59,7 +60,7 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
         return (
-            "🔥 *आज का स्पेशल 85% OFF ऑफर:*\n"
+            "🔥 *10 जनवरी तक स्पेशल 95% छूट (95% OFF):*\n"
             "• *24/7 WhatsApp AI Bot:* ₹999 (1 दिन में सेटअप)\n"
             "• *Viral 3D Thumbnail / Reel Edit:* ₹499 से शुरू\n"
             "• *YouTube & Reels Auto-Pilot:* ₹1,499\n"
@@ -94,12 +95,13 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
+        "🔥 *स्पेशल ऑफर: 10 जनवरी तक 95% छूट!*\n\n"
         "हम ये सर्विसेज़ देते हैं:\n"
-        "1️⃣ YouTube & Reels Auto-Pilot\n"
-        "2️⃣ 24/7 WhatsApp AI Chatbot\n"
-        "3️⃣ Video Editing & 3D Thumbnails\n"
-        "4️⃣ Custom Business AI Agents\n\n"
-        "जानकारी के लिए *1, 2, 3, 4*, *Price* या *Call* लिखकर भेजें, या सीधे +91 9296462396 पर कॉल करें।"
+        "1️⃣ YouTube & Reels Auto-Pilot (₹1,499)\n"
+        "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
+        "3️⃣ Video Editing & 3D Thumbnails (₹499 से)\n"
+        "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
+        "जानकारी या ऑर्डर के लिए *1, 2, 3, 4*, *Order* या *Call* लिखकर भेजें, या सीधे +91 9296462396 पर कॉल करें।"
     )
 
 
