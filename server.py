@@ -84,7 +84,7 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     if any(w in q for w in ("edit", "thumb", "4")):
         return (
-            "Video Editing & 3D Thumbnails में हम हाई-CTR थंबनेल और वायरल रील्स/वीडियो एडिटिंग करते हैं।\n"
+            "Reel Editing & 3D Thumbnails में हम हाई-CTR थंबनेल और वायरल रील्स/वीडियो एडिटिंग करते हैं।\n"
             "डेमो या ऑर्डर के लिए +91 9296462396 पर संपर्क करें।"
         )
     if any(w in q for w in CALL_KEYWORDS):
@@ -99,7 +99,7 @@ def smart_fallback_reply(user_text: str) -> str:
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot (₹1,499)\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
-        "3️⃣ Video Editing & 3D Thumbnails (₹499 से)\n"
+        "3️⃣ Reel Editing & 3D Thumbnails (₹499 से)\n"
         "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
         "जानकारी या ऑर्डर के लिए *1, 2, 3, 4*, *Order* या *Call* लिखकर भेजें, या सीधे +91 9296462396 पर कॉल करें।"
     )
