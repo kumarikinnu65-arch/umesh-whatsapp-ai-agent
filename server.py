@@ -30,7 +30,7 @@ CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "क�
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's high-converting Hindi/Hinglish AI Sales Closer on WhatsApp. "
     "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time offer: "
-    "31 दिसंबर तक 95% छूट (95% OFF): "
+    "10 जनवरी तक 95% छूट (95% OFF): "
     "24/7 WhatsApp AI Bot (₹999), Viral 3D Thumbnails (₹499), YouTube & Reels Auto-Pilot (₹1,499), Custom AI Agents (₹1,999). "
     "Do NOT share the personal phone number on first greeting or general inquiry; "
     "share +91 9296462396 ONLY when the customer explicitly asks to buy/order/call."
@@ -65,7 +65,7 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
         return (
-            "🔥 *31 दिसंबर तक स्पेशल 95% छूट (95% OFF):*\n"
+            "🔥 *10 जनवरी तक स्पेशल 95% छूट (95% OFF):*\n"
             "• *24/7 WhatsApp AI Bot:* ₹999 (1 दिन में सेटअप)\n"
             "• *Viral 3D Thumbnail / Reel Edit:* ₹499 से शुरू\n"
             "• *YouTube & Reels Auto-Pilot:* ₹1,499\n"
@@ -101,14 +101,14 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
-        "🔥 *स्पेशल ऑफर: 31 दिसंबर तक 95% तक छूट!*\n\n"
+        "🔥 *स्पेशल ऑफर: 10 जनवरी तक 95% तक छूट!*\n\n"
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot (₹1,499)\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
         "3️⃣ Reel Editing & 3D Thumbnails (₹499 से)\n"
         "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
         "जानकारी के लिए *1, 2, 3, 4* लिखें।\n"
-        "अगर आप इंटरेस्टेड हैं तो *Call* लिखें! (31 दिसंबर तक ऑफर लागू)"
+        "अगर आप इंटरेस्टेड हैं तो *Call* लिखें! (10 जनवरी तक ऑफर लागू)"
     )
 
 
@@ -470,7 +470,7 @@ async function findLeads(){
     if(!d.ok){ st.textContent='त्रुटि: '+(d.error||'असफल'); return; }
     st.textContent=d.leads.length+' रियल क्लाइंट मिले ('+city+'): नीचे Tap करके WhatsApp भेजें 👇';
     for(const l of d.leads){
-      const msg='नमस्ते '+l.name+' जी! 🙏 मैं Umesh AI Automation से हूँ। हम आपके बिज़नेस के लिए 24/7 WhatsApp AI Auto-Reply Bot (सिर्फ ₹999 में 1 दिन में सेटअप) और Reels Automation बनाते हैं। 31 दिसंबर तक 95% छूट है — डेमो देखने के लिए इस नंबर पर "Hi" लिखें: https://wa.me/917296011677 या कॉल करें: +91 9296462396';
+      const msg='नमस्ते '+l.name+' जी! 🙏 मैं Umesh AI Automation से हूँ। हम आपके बिज़नेस के लिए 24/7 WhatsApp AI Auto-Reply Bot (सिर्फ ₹999 में 1 दिन में सेटअप) और 3D Reels Automation बनाते हैं। 10 जनवरी तक 95% छूट है — डेमो देखने के लिए इस नंबर पर "Hi" लिखें: https://wa.me/917296011677 या कॉल करें: +91 9296462396';
       const el=document.createElement('div');
       el.className='lead';
       el.innerHTML='<b></b><div class="meta"></div><a class="btn" target="_blank">📲 1-टैप WhatsApp ऑफर भेजें</a>';
