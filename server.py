@@ -30,7 +30,7 @@ CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "क�
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's high-converting Hindi/Hinglish AI Sales Closer on WhatsApp. "
     "Reply politely in simple Hindi or Hinglish (2-4 crisp lines), highlight our limited-time offer: "
-    "10 जनवरी तक 95% छूट (95% OFF): "
+    "31 दिसंबर तक 95% छूट (95% OFF): "
     "24/7 WhatsApp AI Bot (₹999), Viral 3D Thumbnails (₹499), YouTube & Reels Auto-Pilot (₹1,499), Custom AI Agents (₹1,999). "
     "Do NOT share the personal phone number on first greeting or general inquiry; "
     "share +91 9296462396 ONLY when the customer explicitly asks to buy/order/call."
@@ -65,7 +65,7 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
         return (
-            "🔥 *10 जनवरी तक स्पेशल 95% छूट (95% OFF):*\n"
+            "🔥 *31 दिसंबर तक स्पेशल 95% छूट (95% OFF):*\n"
             "• *24/7 WhatsApp AI Bot:* ₹999 (1 दिन में सेटअप)\n"
             "• *Viral 3D Thumbnail / Reel Edit:* ₹499 से शुरू\n"
             "• *YouTube & Reels Auto-Pilot:* ₹1,499\n"
@@ -101,14 +101,14 @@ def smart_fallback_reply(user_text: str) -> str:
         )
     return (
         "राधे-राधे! *Umesh AI Automation* में आपका स्वागत है।\n"
-        "🔥 *स्पेशल ऑफर: 10 जनवरी तक 95% तक छूट!*\n\n"
+        "🔥 *स्पेशल ऑफर: 31 दिसंबर तक 95% तक छूट!*\n\n"
         "हम ये सर्विसेज़ देते हैं:\n"
         "1️⃣ YouTube & Reels Auto-Pilot (₹1,499)\n"
         "2️⃣ 24/7 WhatsApp AI Chatbot (₹999)\n"
         "3️⃣ Reel Editing & 3D Thumbnails (₹499 से)\n"
         "4️⃣ Custom Business AI Agents (₹1,999)\n\n"
         "जानकारी के लिए *1, 2, 3, 4* लिखें।\n"
-        "अगर आप इंटरेस्टेड हैं तो *Call* लिखें! (10 जनवरी तक ऑफर लागू)"
+        "अगर आप इंटरेस्टेड हैं तो *Call* लिखें! (31 दिसंबर तक ऑफर लागू)"
     )
 
 
@@ -211,6 +211,106 @@ def send_whatsapp_image(to_number: str, image_url: str, caption: str = "") -> tu
         return False, str(exc)
 
 
+def _normalize_indian_phone(raw: str) -> str:
+    """Normalize public business phone string into 12-digit 91XXXXXXXXXX if valid Indian mobile."""
+    import re
+    first = re.split(r"[,;/|]", raw or "")[0]
+    digits = re.sub(r"\D", "", first)
+    if len(digits) == 10 and digits[0] in "6789":
+        return "91" + digits
+    if len(digits) == 11 and digits.startswith("0") and digits[1] in "6789":
+        return "91" + digits[1:]
+    if len(digits) == 12 and digits.startswith("91") and digits[2] in "6789":
+        return digits
+    return ""
+
+
+def find_local_business_leads(city: str, category: str = "clinic") -> list[dict]:
+    """Query public OpenStreetMap Nominatim + Overpass mirrors for local businesses with phone numbers."""
+    from urllib.parse import quote
+
+    clean_city = (city or "Patna").strip()[:60]
+    headers = {"User-Agent": "UmeshAIAutomationLeadFinder/1.0"}
+    elements: list[dict] = []
+
+    nom_url = f"https://nominatim.openstreetmap.org/search?q={quote(clean_city + ', India')}&format=json&limit=1"
+    nom_req = urllib.request.Request(nom_url, headers=headers)
+    with urllib.request.urlopen(nom_req, timeout=15) as resp:
+        places = json.loads(resp.read().decode("utf-8"))
+
+    if places:
+        lat, lon = float(places[0]["lat"]), float(places[0]["lon"])
+        cat_filters = {
+            "coaching": '["amenity"~"school|college|university|training|tuition"]',
+            "clinic": '["amenity"~"clinic|hospital|doctors|dentist|pharmacy"]',
+            "food": '["amenity"~"restaurant|cafe|fast_food|bakery"]',
+            "salon": '["shop"~"beauty|hairdresser|cosmetics|boutique|jewelry"]',
+            "gym": '["leisure"~"fitness_centre|sports_centre"]',
+            "all": '["name"]',
+        }
+        flt = cat_filters.get(category, cat_filters["all"])
+        overpass_q = (
+            f"[out:json][timeout:15];("
+            f'node{flt}["phone"](around:10000,{lat},{lon});'
+            f'node{flt}["contact:phone"](around:10000,{lat},{lon});'
+            f'way{flt}["phone"](around:10000,{lat},{lon});'
+            f");out center 40;"
+        )
+        for endpoint in (
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass-api.de/api/interpreter",
+        ):
+            try:
+                ov_req = urllib.request.Request(
+                    endpoint,
+                    data=("data=" + quote(overpass_q)).encode("utf-8"),
+                    headers={**headers, "Content-Type": "application/x-www-form-urlencoded"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(ov_req, timeout=15) as resp:
+                    elements = json.loads(resp.read().decode("utf-8")).get("elements", [])
+                if elements:
+                    break
+            except Exception:
+                continue
+
+    if not elements:
+        cat_words = {
+            "coaching": "coaching",
+            "clinic": "hospital",
+            "food": "restaurant",
+            "salon": "salon",
+            "gym": "gym",
+            "all": "shop",
+        }
+        kw = cat_words.get(category, "business")
+        fb_url = f"https://nominatim.openstreetmap.org/search?q={quote(kw + ' ' + clean_city + ' India')}&format=json&extratags=1&limit=40"
+        fb_req = urllib.request.Request(fb_url, headers=headers)
+        with urllib.request.urlopen(fb_req, timeout=15) as resp:
+            for item in json.loads(resp.read().decode("utf-8")):
+                ext = item.get("extratags") or {}
+                if item.get("name"):
+                    elements.append({"tags": {"name": item["name"], **ext, "amenity": item.get("type", kw)}})
+
+    leads: list[dict] = []
+    seen_phones: set[str] = set()
+    for el in elements:
+        tags = el.get("tags", {})
+        name = str(tags.get("name", "")).strip()
+        phone_raw = str(tags.get("phone") or tags.get("contact:phone") or tags.get("mobile") or "").strip()
+        wa_num = _normalize_indian_phone(phone_raw)
+        if not name or not wa_num or wa_num in seen_phones:
+            continue
+        seen_phones.add(wa_num)
+        kind = tags.get("amenity") or tags.get("shop") or tags.get("leisure") or "business"
+        addr = ", ".join(x for x in (tags.get("addr:street", ""), tags.get("addr:suburb", ""), clean_city) if x)
+        leads.append({"name": name, "phone": wa_num, "raw_phone": phone_raw, "kind": kind, "address": addr})
+        if len(leads) >= 25:
+            break
+    return leads
+
+
 class WhatsAppHandler(BaseHTTPRequestHandler):
     """HTTP handler for Meta WhatsApp webhook and local testing."""
 
@@ -271,7 +371,7 @@ class WhatsAppHandler(BaseHTTPRequestHandler):
 <body>
 <div class="card">
   <h2>WhatsApp AI Bot — Live Test</h2>
-  <p>कोई भी कस्टमर मैसेज लिखकर टेस्ट करें (Port 8790)</p>
+  <p>कोई भी कस्टमर मैसेज लिखकर टेस्ट करें (Port 8790) · <a href="/clients" style="color:#25d366;font-weight:700">🔍 नए क्लाइंट खोजें (/clients)</a></p>
   <div id="log"><div class="msg b">नमस्ते! कोई भी सवाल पूछें, मैं AI बॉट की तरह जवाब दूँगा।</div></div>
   <div class="row">
     <input id="inp" placeholder="जैसे: Aap kya service dete ho?" />
@@ -313,6 +413,94 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                 self.wfile.write(raw)
                 return
             self._send_json(404, {"error": "Poster not found"})
+            return
+
+        if parsed.path == "/clients":
+            html = """<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Umesh AI · 1-टैप क्लाइंट फाइंडर</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0b141a;color:#e9edef;margin:0;padding:14px}
+  .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+  .card{background:#111b21;border-radius:14px;padding:14px;border:1px solid #222e35}
+  h2{margin:0 0 6px;color:#25d366;font-size:18px}
+  p{margin:0 0 10px;color:#8696a0;font-size:13px;line-height:1.45}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  input,select{flex:1;min-width:120px;padding:10px;border-radius:9px;border:1px solid #2a3942;background:#202c33;color:#fff;font-size:14px}
+  button,.btn{padding:10px 14px;border-radius:9px;border:none;background:#25d366;color:#000;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;font-size:13.5px}
+  .lead{background:#0b141a;border:1px solid #222e35;border-radius:10px;padding:10px 12px;margin-top:8px}
+  .lead b{font-size:14.5px;color:#fff}
+  .meta{font-size:12px;color:#8696a0;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h2>🔍 Umesh AI · क्लाइंट फाइंडर (Zero-Token)</h2>
+    <p>शहर और बिज़नेस चुनें — पब्लिक डेटा से रियल दुकानों/क्लिनिक/कोचिंग के नंबर निकलेंगे और 1-टैप में WhatsApp ऑफर भेज सकेंगे।</p>
+    <div class="row">
+      <input id="city" value="Patna" placeholder="शहर (जैसे: Patna, Delhi, Lucknow)">
+      <select id="cat">
+        <option value="clinic">क्लिनिक / अस्पताल</option>
+        <option value="coaching">कोचिंग / स्कूल</option>
+        <option value="salon">सैलून / बुटीक / ज्वेलरी</option>
+        <option value="food">रेस्टोरेंट / कैफे</option>
+        <option value="gym">जिम / फिटनेस</option>
+        <option value="all">सभी बिज़नेस</option>
+      </select>
+      <button onclick="findLeads()">क्लाइंट खोजें</button>
+    </div>
+    <div id="status" class="meta">खोजने के लिए बटन दबाएँ।</div>
+    <div id="list"></div>
+  </div>
+</div>
+<script>
+async function findLeads(){
+  const city=document.getElementById('city').value.trim()||'Patna';
+  const cat=document.getElementById('cat').value;
+  const st=document.getElementById('status'), list=document.getElementById('list');
+  st.textContent='पब्लिक बिज़नेस डेटा से क्लाइंट खोजे जा रहे हैं...';
+  list.innerHTML='';
+  try{
+    const r=await fetch('/api/find-leads?city='+encodeURIComponent(city)+'&cat='+encodeURIComponent(cat));
+    const d=await r.json();
+    if(!d.ok){ st.textContent='त्रुटि: '+(d.error||'असफल'); return; }
+    st.textContent=d.leads.length+' रियल क्लाइंट मिले ('+city+'): नीचे Tap करके WhatsApp भेजें 👇';
+    for(const l of d.leads){
+      const msg='नमस्ते '+l.name+' जी! 🙏 मैं Umesh AI Automation से हूँ। हम आपके बिज़नेस के लिए 24/7 WhatsApp AI Auto-Reply Bot (सिर्फ ₹999 में 1 दिन में सेटअप) और Reels Automation बनाते हैं। 31 दिसंबर तक 95% छूट है — डेमो देखने के लिए इस नंबर पर "Hi" लिखें: https://wa.me/917296011677 या कॉल करें: +91 9296462396';
+      const el=document.createElement('div');
+      el.className='lead';
+      el.innerHTML='<b></b><div class="meta"></div><a class="btn" target="_blank">📲 1-टैप WhatsApp ऑफर भेजें</a>';
+      el.querySelector('b').textContent=l.name;
+      el.querySelector('.meta').textContent='📞 +'+l.phone+' · '+l.kind+' · '+l.address;
+      el.querySelector('a').href='https://wa.me/'+l.phone+'?text='+encodeURIComponent(msg);
+      list.appendChild(el);
+    }
+    if(!d.leads.length){ st.textContent='इस कैटेगरी में अभी नंबर नहीं मिले — "सभी बिज़नेस" या दूसरा शहर चुनें।'; }
+  }catch(e){ st.textContent='नेटवर्क त्रुटि: '+e; }
+}
+</script>
+</body>
+</html>""".encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
+
+        if parsed.path == "/api/find-leads":
+            qs = parse_qs(parsed.query)
+            city = qs.get("city", ["Patna"])[0]
+            cat = qs.get("cat", ["clinic"])[0]
+            try:
+                leads = find_local_business_leads(city, cat)
+                self._send_json(200, {"ok": True, "city": city, "category": cat, "leads": leads})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
             return
 
         if parsed.path == "/logs":
