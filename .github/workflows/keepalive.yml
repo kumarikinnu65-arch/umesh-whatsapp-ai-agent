@@ -2,12 +2,28 @@ name: Keep Render WhatsApp Bot Awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Off-peak staggered crons (public repo = unlimited free minutes)
+    - cron: "7 * * * *"
+    - cron: "23 * * * *"
+    - cron: "41 * * * *"
+    - cron: "56 * * * *"
   workflow_dispatch:
+
+concurrency:
+  group: render-keepalive
+  cancel-in-progress: true
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Ping Render health endpoint
-        run: curl -fsS https://umesh-whatsapp-ai-agent.onrender.com/health
+      - name: Ping Render health & voice call endpoints
+        run: |
+          curl -fsS --max-time 30 https://umesh-whatsapp-ai-agent.onrender.com/health
+          echo ""
+          curl -fsS --max-time 20 -o /dev/null https://umesh-whatsapp-ai-agent.onrender.com/call
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            sleep 480
+            curl -fsS --max-time 30 https://umesh-whatsapp-ai-agent.onrender.com/health
+          fi
