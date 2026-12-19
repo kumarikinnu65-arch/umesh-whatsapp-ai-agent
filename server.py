@@ -373,7 +373,7 @@ class WhatsAppHandler(BaseHTTPRequestHandler):
 <body>
 <div class="card">
   <h2>WhatsApp AI Bot — Live Test</h2>
-  <p>कोई भी कस्टमर मैसेज लिखकर टेस्ट करें (Port 8790) · <a href="/clients" style="color:#25d366;font-weight:700">🔍 नए क्लाइंट खोजें (/clients)</a></p>
+  <p>कोई भी कस्टमर मैसेज लिखकर टेस्ट करें (Port 8790) · <a href="/clients" style="color:#25d366;font-weight:700">🔍 नए क्लाइंट खोजें (/clients)</a> · <a href="/call" style="color:#fbbf24;font-weight:700">📞 लाइव AI कॉल (/call)</a></p>
   <div id="log"><div class="msg b">नमस्ते! कोई भी सवाल पूछें, मैं AI बॉट की तरह जवाब दूँगा।</div></div>
   <div class="row">
     <input id="inp" placeholder="जैसे: Aap kya service dete ho?" />
@@ -415,6 +415,177 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                 self.wfile.write(raw)
                 return
             self._send_json(404, {"error": "Poster not found"})
+            return
+
+        if parsed.path == "/call":
+            html = """<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Umesh AI Studio · Live Hindi Voice Call</title>
+<style>
+  body{margin:0;background:radial-gradient(circle at top,#11263c,#070e17);color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;padding:14px}
+  .phone{max-width:460px;margin:0 auto;background:#0f172a;border:1px solid #1e3a5f;border-radius:24px;padding:18px 14px;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+  .hdr{text-align:center}
+  .badge{display:inline-block;background:#052e16;color:#4ade80;border:1px solid #166534;border-radius:999px;font-size:11.5px;padding:3px 10px;font-weight:700}
+  .name{font-size:21px;font-weight:800;margin:8px 0 2px}
+  .sub{font-size:12.5px;color:#94a3b8}
+  .orb-wrap{display:flex;justify-content:center;margin:16px 0 10px}
+  .orb{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#22d3ee,#0284c7);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 28px rgba(34,211,238,.45);transition:.25s}
+  .orb.live{background:radial-gradient(circle,#4ade80,#16a34a);box-shadow:0 0 36px rgba(74,222,128,.75);transform:scale(1.06)}
+  .timer{text-align:center;font-size:13px;color:#fbbf24;font-weight:700;min-height:18px}
+  .ctrls{display:flex;gap:8px;justify-content:center;margin:12px 0}
+  button,.btn{border:0;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .start{background:#22c55e;color:#052e16}
+  .end{background:#ef4444;color:#fff;display:none}
+  .wa{background:#1e293b;color:#4ade80;border:1px solid #22c55e;font-size:12.5px;padding:9px 14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .chip{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
+  .chat{background:#09101f;border:1px solid #1e293b;border-radius:14px;padding:10px;height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;margin-top:8px}
+  .m{padding:8px 11px;border-radius:11px;line-height:1.45;max-width:88%}
+  .m.ai{background:#172554;align-self:flex-start}
+  .m.usr{background:#065f46;align-self:flex-end}
+  .row{display:flex;gap:6px;margin-top:8px}
+  input{flex:1;background:#09101f;border:1px solid #334155;color:#fff;border-radius:10px;padding:9px 10px;font-size:13px}
+  .box{margin-top:12px;padding-top:10px;border-top:1px solid #1e293b}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="hdr">
+    <span class="badge">🟢 24/7 फ्री हिंदी वॉइस एजेंट · ₹0 कॉल</span>
+    <div class="name">Umesh AI Studio</div>
+    <div class="sub">10 जनवरी तक 95% OFF • WhatsApp Bot, 3D Reels & YT/IG हैंडलिंग</div>
+  </div>
+  <div class="orb-wrap"><div id="orb" class="orb">🤖</div></div>
+  <div id="timer" class="timer">बात करने के लिए हरा बटन दबाएँ 👇</div>
+  <div class="ctrls">
+    <button id="btnStart" class="start" onclick="startCall()">📞 AI से बात करें</button>
+    <button id="btnEnd" class="end" onclick="endCall()">📵 कॉल काटें</button>
+    <a class="btn wa" href="https://wa.me/917296011677?text=Hi" target="_blank">💬 WhatsApp</a>
+  </div>
+  <div class="chips">
+    <button class="chip" onclick="askVoice('रेट और 10 जनवरी ऑफर बताओ')">💰 रेट व 95% ऑफर</button>
+    <button class="chip" onclick="askVoice('Instagram और YouTube हैंडलिंग कैसे होती है?')">🎬 IG/YT हैंडलिंग</button>
+    <button class="chip" onclick="askVoice('WhatsApp Bot ₹999 कैसे काम करता है?')">🤖 WhatsApp Bot</button>
+    <button class="chip" onclick="askVoice('मुझे ऑर्डर बुक करना है')">✅ ऑर्डर बुक</button>
+  </div>
+  <div id="chat" class="chat">
+    <div class="m ai">नमस्ते! मैं Umesh AI Studio का लाइव हिंदी वॉइस एजेंट हूँ। 📞 दबाकर बोलें या नीचे लिखें!</div>
+  </div>
+  <div class="row">
+    <input id="txt" placeholder="बोलें या यहाँ सवाल लिखें...">
+    <button style="background:#22d3ee;color:#082f49;border-radius:10px;padding:9px 14px" onclick="sendTyped()">पूछें</button>
+  </div>
+  <div class="box">
+    <div class="sub" style="margin-bottom:6px">📞 <b>सीधे कॉलबैक / ऑर्डर बुक करवाएँ (तुरंत अलर्ट जाएगा):</b></div>
+    <div class="row">
+      <input id="cname" placeholder="आपका नाम">
+      <input id="cphone" placeholder="मोबाइल नंबर">
+      <button style="background:#fbbf24;color:#1c1917;border-radius:10px;padding:9px 12px" onclick="bookCallback()">बुक करें</button>
+    </div>
+    <div id="cbMsg" class="sub" style="color:#4ade80;margin-top:5px"></div>
+  </div>
+</div>
+<script>
+let active = false, sec = 0, tmr = null, rec = null;
+const orb = document.getElementById('orb'), timer = document.getElementById('timer'), chat = document.getElementById('chat');
+
+function addLine(txt, cls){
+  const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = txt;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+function speakHindi(text, onDone){
+  if(!('speechSynthesis' in window)){ if(onDone) onDone(); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'hi-IN'; u.rate = 1.02; u.pitch = 1.05;
+  const voices = window.speechSynthesis.getVoices();
+  const hi = voices.find(v => (v.lang || '').toLowerCase().startsWith('hi'));
+  if(hi) u.voice = hi;
+  u.onend = () => { if(onDone) onDone(); };
+  u.onerror = () => { if(onDone) onDone(); };
+  window.speechSynthesis.speak(u);
+}
+
+function listenOnce(){
+  if(!active) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ timer.textContent = '🟢 लाइव चैट मोड (माइक उपलब्ध नहीं, नीचे टाइप या टैप करें)'; return; }
+  try{ if(rec) rec.abort(); }catch(e){}
+  rec = new SR();
+  rec.lang = 'hi-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
+  timer.textContent = '🟢 ' + fmt(sec) + ' · सुन रहा हूँ... बोलिए';
+  rec.onresult = (e) => {
+    const heard = e.results[0][0].transcript;
+    askVoice(heard);
+  };
+  rec.onerror = () => { if(active) timer.textContent = '🟢 ' + fmt(sec) + ' · बोलें या बटन दबाएँ'; };
+  rec.onend = () => {};
+  try{ rec.start(); }catch(e){}
+}
+
+async function askVoice(msg){
+  addLine(msg, 'usr');
+  timer.textContent = '⏳ जवाब तैयार हो रहा है...';
+  try{
+    const r = await fetch('/voice-reply', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:msg})});
+    const d = await r.json();
+    const ans = d.spoken || d.reply || 'कृपया दोबारा बोलें।';
+    addLine(d.reply || ans, 'ai');
+    speakHindi(ans, () => { if(active) setTimeout(listenOnce, 300); });
+    if(!('speechSynthesis' in window) && active) setTimeout(listenOnce, 600);
+  }catch(e){ addLine('कनेक्शन त्रुटि, दोबारा कोशिश करें।', 'ai'); }
+}
+
+function startCall(){
+  active = true; sec = 0;
+  orb.classList.add('live');
+  document.getElementById('btnStart').style.display = 'none';
+  document.getElementById('btnEnd').style.display = 'inline-flex';
+  clearInterval(tmr);
+  tmr = setInterval(() => { sec++; if(active && timer.textContent.includes(':')){} }, 1000);
+  const greet = 'नमस्ते! Umesh AI Studio में आपका स्वागत है। दस जनवरी तक पचानवे परसेंट छूट चल रही है। बताइए आपको WhatsApp बॉट, 3D रील्स या चैनल हैंडलिंग में क्या बनवाना है?';
+  addLine(greet, 'ai');
+  timer.textContent = '🟢 00:00 · बोल रहा हूँ...';
+  speakHindi(greet, () => { if(active) listenOnce(); });
+}
+
+function endCall(){
+  active = false; clearInterval(tmr);
+  orb.classList.remove('live');
+  document.getElementById('btnStart').style.display = 'inline-flex';
+  document.getElementById('btnEnd').style.display = 'none';
+  timer.textContent = 'कॉल समाप्त हुई (' + fmt(sec) + ')';
+  if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  try{ if(rec) rec.abort(); }catch(e){}
+}
+
+function sendTyped(){
+  const inp = document.getElementById('txt'); const v = inp.value.trim(); if(!v) return;
+  inp.value = ''; askVoice(v);
+}
+document.getElementById('txt').addEventListener('keydown', e => { if(e.key==='Enter') sendTyped(); });
+
+async function bookCallback(){
+  const name = document.getElementById('cname').value.trim(), phone = document.getElementById('cphone').value.trim();
+  const out = document.getElementById('cbMsg');
+  if(!phone){ out.textContent = 'कृपया अपना मोबाइल नंबर डालें।'; return; }
+  const r = await fetch('/api/call-lead', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, phone})});
+  const d = await r.json();
+  out.textContent = d.ok ? '✅ धन्यवाद! आपकी रिक्वेस्ट उमेश जी को भेज दी गई है, जल्द कॉल आएगा!' : ('त्रुटि: ' + (d.error||''));
+}
+</script>
+</body>
+</html>""".encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
             return
 
         if parsed.path == "/clients":
@@ -472,7 +643,7 @@ async function findLeads(){
     if(!d.ok){ st.textContent='त्रुटि: '+(d.error||'असफल'); return; }
     st.textContent=d.leads.length+' रियल क्लाइंट मिले ('+city+'): नीचे Tap करके WhatsApp भेजें 👇';
     for(const l of d.leads){
-      const msg='नमस्ते '+l.name+' जी! 🙏 मैं Umesh AI Automation से हूँ। हम आपके बिज़नेस का पूरा Instagram व YouTube चैनल हैंडलिंग (रोज़ 3D Reels, वीडियो व थंबनेल अपलोड) और 24/7 WhatsApp AI Bot (₹999 से शुरू) करते हैं। 10 जनवरी तक 95% छूट है — डेमो देखने के लिए इस नंबर पर "Hi" लिखें: https://wa.me/917296011677 या कॉल करें: +91 9296462396';
+      const msg='नमस्ते '+l.name+' जी! 🙏 मैं Umesh AI Automation से हूँ। हम आपके बिज़नेस का पूरा Instagram व YouTube चैनल हैंडलिंग (रोज़ 3D Reels, वीडियो व थंबनेल अपलोड) और 24/7 WhatsApp AI Bot (₹999 से शुरू) करते हैं। 10 जनवरी तक 95% छूट है — WhatsApp डेमो: https://wa.me/917296011677 या लाइव हिंदी AI कॉल पर बात करें: https://umesh-whatsapp-ai-agent.onrender.com/call (कॉल: +91 9296462396)';
       const el=document.createElement('div');
       el.className='lead';
       el.innerHTML='<b></b><div class="meta"></div><a class="btn" target="_blank">📲 1-टैप WhatsApp ऑफर भेजें</a>';
@@ -549,6 +720,34 @@ async function findLeads(){
             body = self._read_json()
         except Exception as exc:
             self._send_json(400, {"error": f"Invalid JSON: {exc}"})
+            return
+
+        if parsed.path == "/voice-reply":
+            import re
+            msg = str(body.get("message", "")).strip()
+            if not msg:
+                self._send_json(400, {"error": "Missing 'message'"})
+                return
+            reply = generate_ai_reply(msg, sender="web_voice_call")
+            spoken = re.sub(r"[*_👉📞🔥💬🤖🚀📲🎬🙏💡🎉✅•1️⃣2️⃣3️⃣4️⃣5️⃣]+", " ", reply)
+            spoken = re.sub(r"\s+", " ", spoken).strip()
+            log_event({"type": "web_voice_call", "in": msg, "out": reply})
+            self._send_json(200, {"ok": True, "reply": reply, "spoken": spoken})
+            return
+
+        if parsed.path == "/api/call-lead":
+            cname = str(body.get("name", "ग्राहक")).strip() or "ग्राहक"
+            cphone = str(body.get("phone", "")).strip()
+            if not cphone:
+                self._send_json(400, {"ok": False, "error": "मोबाइल नंबर ज़रूरी है"})
+                return
+            log_event({"type": "call_page_lead", "name": cname, "phone": cphone})
+            if ADMIN_WHATSAPP:
+                send_whatsapp_message(
+                    ADMIN_WHATSAPP,
+                    f"📞 *लाइव /call पेज से नई कॉलबैक रिक्वेस्ट!*\nनाम: {cname}\nनंबर: {cphone}",
+                )
+            self._send_json(200, {"ok": True})
             return
 
         if parsed.path == "/test-reply":
