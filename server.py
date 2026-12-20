@@ -24,8 +24,14 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads_log.jsonl")
 BASE_URL = os.environ.get("RENDER_EXTERNAL_URL", "https://umesh-whatsapp-ai-agent.onrender.com").rstrip("/")
 POSTER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "poster.png")
+UPI_QR_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upi_qr.png")
 ADMIN_WHATSAPP = os.environ.get("ADMIN_WHATSAPP", "919296462396")
 CALL_KEYWORDS = ("call", "callback", "phone", "baat", "number", "contact", "कॉल", "बात", "नंबर")
+PAYMENT_KEYWORDS = (
+    "upi", "qr", "pay", "payment", "scanner", "scan", "account", "gpay", "phonepe", "paytm",
+    "पेमेंट", "क्यूआर", "कहाँ भेजें", "कहां भेजें", "कहां करना", "कहाँ करना", "स्कैनर", "पैसा कहाँ", "पैसा कहां",
+    "order", "book", "buy", "ऑर्डर", "बुक",
+)
 
 SYSTEM_PROMPT = (
     "You are Umesh AI Automation's high-converting Hindi/Hinglish AI Sales Closer on WhatsApp. "
@@ -52,17 +58,18 @@ def log_event(event: dict) -> None:
 def smart_fallback_reply(user_text: str) -> str:
     """Rule-based Hindi/Hinglish AI Sales Closer when Gemini API key is not set."""
     q = user_text.lower().strip()
-    if any(w in q for w in ("order", "buy", "book", "chahiye", "lagwana", "banwana", "interested", "upi", "pay", "payment")):
+    if any(w in q for w in ("order", "buy", "book", "chahiye", "lagwana", "banwana", "interested", "upi", "pay", "payment", "qr", "scanner", "gpay", "phonepe", "paytm", "पेमेंट", "क्यूआर", "स्कैनर")):
         return (
             "बहुत बढ़िया! 🎉 आपका ऑर्डर बुक करने के लिए:\n"
-            "📞 सीधे कॉल या WhatsApp करें: *+91 9296462396*\n\n"
+            f"💳 *पेमेंट (50% Advance) नीचे भेजे गए UPI QR कोड पर स्कैन करके करें* (या यहाँ देखें: {BASE_URL}/upi_qr.png )\n"
+            "📞 सीधे कॉल या स्क्रीनशॉट भेजने के लिए WhatsApp करें: *+91 9296462396*\n\n"
             "कृपया बताएं आपको कौन सी सर्विस चाहिए:\n"
             "• YouTube & Reels Auto-Pilot (₹1,499)\n"
             "• Full Instagram & YouTube Handling (₹1,999)\n"
             "• 24/7 WhatsApp AI Chatbot (₹999)\n"
             "• Reel Editing & 3D Thumbnails (₹499 से)\n"
             "• Custom Business AI Agents (₹1,999)\n\n"
-            "💡 *शर्त:* काम शुरू करने के लिए *50% पहले पेमेंट* (Advance) रहेगा। 🙏"
+            "💡 *नोट:* पेमेंट का स्क्रीनशॉट भेजते ही काम तुरंत शुरू हो जाएगा! 🙏"
         )
     if any(w in q for w in ("price", "rate", "cost", "fee", "charge", "kitna", "paisa", "budget", "discount", "offer")):
         return (
@@ -404,9 +411,10 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
             self.wfile.write(html)
             return
 
-        if parsed.path == "/poster.png":
-            if os.path.exists(POSTER_PATH):
-                with open(POSTER_PATH, "rb") as f:
+        if parsed.path in ("/poster.png", "/upi_qr.png"):
+            target_path = POSTER_PATH if parsed.path == "/poster.png" else UPI_QR_PATH
+            if os.path.exists(target_path):
+                with open(target_path, "rb") as f:
                     raw = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
@@ -414,7 +422,7 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
                 self.end_headers()
                 self.wfile.write(raw)
                 return
-            self._send_json(404, {"error": "Poster not found"})
+            self._send_json(404, {"error": "Image not found"})
             return
 
         if parsed.path == "/call":
@@ -480,12 +488,16 @@ document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'
   </div>
   <div class="box">
     <div class="sub" style="margin-bottom:6px">📞 <b>सीधे कॉलबैक / ऑर्डर बुक करवाएँ (तुरंत अलर्ट जाएगा):</b></div>
-    <div class="row">
+    <div class="row" style="margin-top:6px">
       <input id="cname" placeholder="आपका नाम">
       <input id="cphone" placeholder="मोबाइल नंबर">
       <button style="background:#fbbf24;color:#1c1917;border-radius:10px;padding:9px 12px" onclick="bookCallback()">बुक करें</button>
     </div>
     <div id="cbMsg" class="sub" style="color:#4ade80;margin-top:5px"></div>
+    <div style="margin-top:10px;text-align:center;background:#09101f;border:1px solid #1e293b;border-radius:12px;padding:10px">
+      <div class="sub" style="color:#fbbf24;font-weight:700;margin-bottom:6px">💳 पेमेंट करने के लिए UPI QR कोड स्कैन करें (50% Advance)</div>
+      <img src="/upi_qr.png" alt="Umesh UPI QR" style="width:170px;height:170px;border-radius:10px;background:#fff;padding:6px">
+    </div>
   </div>
 </div>
 <script>
@@ -777,6 +789,12 @@ async function findLeads(){
                         reply = generate_ai_reply(text, sender=sender)
                         sent, info = send_whatsapp_message(sender, reply)
                         poster_sent = False
+                        if any(w in text.lower() for w in PAYMENT_KEYWORDS) and os.path.exists(UPI_QR_PATH):
+                            poster_sent, _ = send_whatsapp_image(
+                                sender,
+                                f"{BASE_URL}/upi_qr.png",
+                                caption="💳 50% Advance पेमेंट करने के लिए यह UPI QR कोड स्कैन करें। पेमेंट के बाद स्क्रीनशॉट +91 9296462396 पर भेजें 🙏",
+                            )
                         if any(w in text.lower() for w in CALL_KEYWORDS):
                             log_event({"type": "callback_request", "sender": sender, "in": text})
                             if ADMIN_WHATSAPP:
