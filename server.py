@@ -157,6 +157,179 @@ def generate_ai_reply(user_text: str, sender: str = "customer") -> str:
     )
 
 
+def generate_client_pitch(client_name: str, deal_info: str, notes: str = "") -> list[str]:
+    """Generate 3 crisp sales pitch bullets using Gemini API or smart fallback."""
+    if GEMINI_API_KEY:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+        )
+        prompt = (
+            f"Write exactly 3 short crisp Hindi/Hinglish sales pitch bullet points (max 10 words each) "
+            f"for client '{client_name}' (Deal: {deal_info}, Notes: {notes}). "
+            f"Highlight Umesh AI Automation 95% OFF till 10 Jan (WhatsApp Bot Rs.999, Reels Auto-Pilot Rs.1499). "
+            f"Return only 3 lines, no numbering or markdown."
+        )
+        payload = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.5, "maxOutputTokens": 180},
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            txt = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"]).strip()
+            lines = [ln.lstrip("-•*0123456789. ").strip() for ln in txt.splitlines() if ln.strip()]
+            if lines:
+                return lines[:3]
+        except Exception as exc:
+            log_event({"type": "briefing_gemini_error", "error": str(exc)})
+    return [
+        f"{client_name}: 10 जनवरी तक 95% OFF पर AI सेटअप",
+        f"24/7 WhatsApp Bot (₹999) + Reels Auto-Pilot (₹1,499)",
+        "1 दिन में लाइव डेमो और 50% एडवांस बुकिंग",
+    ]
+
+
+def _load_briefing_tasks() -> list[dict]:
+    tasks: list[dict] = []
+    if os.path.exists(LOG_FILE):
+        with open(LOG_FILE, "r", encoding="utf-8") as f:
+            for raw in f.read().splitlines()[-40:]:
+                try:
+                    ev = json.loads(raw)
+                except Exception:
+                    continue
+                if ev.get("type") in ("callback_request", "hot_lead", "web_call_lead"):
+                    name = ev.get("name") or f"+{ev.get('sender', 'Client')}"
+                    note = ev.get("in") or ev.get("phone") or "AI Automation enquiry"
+                    tasks.append({"name": str(name)[:32], "time": "Today", "deal": "AI Automation", "notes": str(note)[:80]})
+    if not tasks:
+        tasks = [
+            {"name": "Mehta Exports", "time": "11:00 AM", "deal": "WhatsApp AI Bot • ₹999", "notes": "95% OFF inquiry, demo requested"},
+            {"name": "Sharma Dental", "time": "01:30 PM", "deal": "Reels Auto-Pilot • ₹1,499", "notes": "Monthly clinic reels & leads"},
+            {"name": "BrightPath Realty", "time": "03:00 PM", "deal": "Full AI Handling • ₹1,999", "notes": "New project launch automation"},
+            {"name": "Kapoor Law", "time": "05:30 PM", "deal": "Custom AI Agent • ₹1,999", "notes": "Client follow-up & call brief"},
+        ]
+    return tasks[-6:]
+
+
+def _render_briefing_html() -> str:
+    tasks_json = json.dumps(_load_briefing_tasks(), ensure_ascii=False)
+    today_str = datetime.now(timezone.utc).strftime("%a %d %b").upper()
+    return f"""<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Jarvis Morning Briefing & Task Runner</title>
+<style>
+  body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f4f6fb;color:#0f172a;padding:16px}}
+  .wrap{{max-width:720px;margin:0 auto}}
+  .call-card{{background:#0f172a;color:#fff;border-radius:24px;padding:20px;text-align:center;box-shadow:0 14px 36px rgba(15,23,42,.2);margin-bottom:16px}}
+  .pill{{display:inline-block;background:#ea580c;color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:8px}}
+  .wave{{display:flex;justify-content:center;align-items:center;gap:4px;height:34px;margin:10px 0}}
+  .bar{{width:5px;height:10px;background:#22c55e;border-radius:4px;transition:height .15s}}
+  .speaking .bar{{animation:pulse .7s infinite alternate}}
+  .bar:nth-child(2){{animation-delay:.1s}}.bar:nth-child(3){{animation-delay:.2s}}.bar:nth-child(4){{animation-delay:.3s}}.bar:nth-child(5){{animation-delay:.15s}}
+  @keyframes pulse{{from{{height:8px}}to{{height:32px}}}}
+  .btns{{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}}
+  button,a.btn{{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}}
+  .b-green{{background:#22c55e;color:#052e16}}.b-blue{{background:#2563eb;color:#fff}}.b-wa{{background:#16a34a;color:#fff}}
+  .runner{{background:#fff;border-radius:20px;padding:18px;box-shadow:0 6px 20px rgba(15,23,42,.06);margin-bottom:16px}}
+  .hdr{{display:flex;justify-content:space-between;align-items:center;background:#111827;color:#fff;padding:12px 16px;border-radius:14px;margin-bottom:12px}}
+  .task{{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:8px}}
+  .badge{{background:#dcfce7;color:#166534;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}}
+  .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}}
+  .pitch{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;box-shadow:0 4px 12px rgba(15,23,42,.04)}}
+  .pitch h4{{margin:0 0 8px;font-size:15px;color:#1e293b}}
+  .pitch ul{{margin:0;padding-left:18px;font-size:13px;color:#475569;line-height:1.5}}
+  .add-row{{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}}
+  .add-row input{{flex:1;min-width:120px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="call-card" id="callCard">
+    <div class="pill">FREE AI TASK RUNNER • {today_str}</div>
+    <h2 style="margin:4px 0">Jarvis Morning Briefing</h2>
+    <div id="statusText" style="font-size:13px;color:#94a3b8">Ready — बिना किसी कॉल चार्ज के पूरा दिन का ब्रीफ सुनें</div>
+    <div class="wave"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+    <div class="btns">
+      <button class="b-blue" onclick="runPitches()">⚡ AI Pitches बनाएँ</button>
+      <button class="b-green" onclick="speakBriefing()">🔊 सुनें (AI Briefing Call)</button>
+      <a class="btn b-wa" id="waShare" href="#" target="_blank">📲 WhatsApp पर भेजें</a>
+    </div>
+  </div>
+  <div class="runner">
+    <div class="hdr"><span><b>Task Runner</b> • Today's Clients</span><span id="cntBadge">0 meetings</span></div>
+    <div id="taskList"></div>
+    <div class="add-row">
+      <input id="cName" placeholder="Client Name (जैसे: Verma Jewellers)"/>
+      <input id="cDeal" placeholder="Deal / Service (जैसे: WhatsApp Bot ₹999)"/>
+      <button class="b-blue" onclick="addTask()">+ Add</button>
+    </div>
+  </div>
+  <div class="grid" id="pitchGrid"></div>
+</div>
+<script>
+let tasks = {tasks_json};
+let pitches = [];
+function renderTasks(){{
+  document.getElementById('cntBadge').textContent = tasks.length + ' meetings';
+  document.getElementById('taskList').innerHTML = tasks.map((t,i)=>`
+    <div class="task">
+      <div><b>${{t.name}}</b><div style="font-size:12px;color:#64748b">${{t.time}} • ${{t.deal}}</div></div>
+      <span class="badge">${{pitches[i] ? 'Pitch ready ✓' : 'Queued'}}</span>
+    </div>`).join('');
+}}
+function renderPitches(){{
+  document.getElementById('pitchGrid').innerHTML = pitches.map(p=>`
+    <div class="pitch">
+      <h4>📄 Pitch • ${{p.name}}</h4>
+      <ul>${{p.bullets.map(b=>`<li>${{b}}</li>`).join('')}}</ul>
+    </div>`).join('');
+  const waText = encodeURIComponent("☀️ *Jarvis Morning Briefing*\\n\\n" + pitches.map((p,i)=>`${{i+1}}. *${{p.name}}*: ${{p.bullets.join(' | ')}}`).join("\\n"));
+  document.getElementById('waShare').href = "https://wa.me/919296462396?text=" + waText;
+}}
+async function runPitches(){{
+  document.getElementById('statusText').textContent = 'AI Pitch Writer चल रहा है...';
+  const res = await fetch('/api/briefing',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{tasks}})}});
+  const data = await res.json();
+  pitches = data.pitches || [];
+  renderTasks(); renderPitches();
+  document.getElementById('statusText').textContent = pitches.length + ' Pitches Ready ✓';
+}}
+function speakBriefing(){{
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const lines = pitches.length ? pitches.map((p,i)=>`नंबर ${{i+1}}, ${{p.name}}: ${{p.bullets.join('. ')}}`).join('. ') : tasks.map(t=>`${{t.name}}, ${{t.deal}}`).join('. ');
+  const u = new SpeechSynthesisUtterance("सुप्रभात उमेश! आज आपके " + tasks.length + " क्लाइंट्स तैयार हैं। " + lines);
+  u.lang = 'hi-IN'; u.rate = 1.0;
+  const card = document.getElementById('callCard');
+  u.onstart = ()=>{{ card.classList.add('speaking'); document.getElementById('statusText').textContent = 'Connected • AI Briefing सुना रही हूँ...'; }};
+  u.onend = ()=>{{ card.classList.remove('speaking'); document.getElementById('statusText').textContent = 'Briefing Complete ✓'; }};
+  window.speechSynthesis.speak(u);
+}}
+function addTask(){{
+  const n = document.getElementById('cName').value.trim();
+  const d = document.getElementById('cDeal').value.trim() || 'AI Automation';
+  if(!n) return;
+  tasks.push({{name:n, time:'Today', deal:d, notes:'Added from Task Runner'}});
+  document.getElementById('cName').value=''; document.getElementById('cDeal').value='';
+  runPitches();
+}}
+renderTasks(); runPitches();
+</script>
+</body>
+</html>"""
+
+
 def send_whatsapp_message(to_number: str, text: str) -> tuple[bool, str]:
     """Send a text message via Meta WhatsApp Cloud API."""
     if not WHATSAPP_TOKEN or not PHONE_NUMBER_ID:
@@ -677,6 +850,10 @@ async function findLeads(){
             self.wfile.write(html)
             return
 
+        if parsed.path == "/briefing":
+            self._send_html(200, _render_briefing_html())
+            return
+
         if parsed.path == "/api/find-leads":
             qs = parse_qs(parsed.query)
             city = qs.get("city", ["Patna"])[0]
@@ -745,6 +922,17 @@ async function findLeads(){
             spoken = re.sub(r"\s+", " ", spoken).strip()
             log_event({"type": "web_voice_call", "in": msg, "out": reply})
             self._send_json(200, {"ok": True, "reply": reply, "spoken": spoken})
+            return
+
+        if parsed.path == "/api/briefing":
+            tasks = body.get("tasks") or _load_briefing_tasks()
+            pitches = []
+            for t in tasks[:8]:
+                cname = str(t.get("name", "Client")).strip()
+                cdeal = str(t.get("deal", "AI Automation")).strip()
+                cnotes = str(t.get("notes", "")).strip()
+                pitches.append({"name": cname, "bullets": generate_client_pitch(cname, cdeal, cnotes)})
+            self._send_json(200, {"ok": True, "pitches": pitches})
             return
 
         if parsed.path == "/api/call-lead":
