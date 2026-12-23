@@ -926,7 +926,9 @@ async function findLeads(){
                 self._send_json(400, {"error": "Missing 'message'"})
                 return
             reply = generate_ai_reply(msg, sender="web_voice_call")
-            spoken = re.sub(r"[*_👉📞🔥💬🤖🚀📲🎬🙏💡🎉✅•1️⃣2️⃣3️⃣4️⃣5️⃣]+", " ", reply)
+            spoken = re.sub(r"[0-9]\ufe0f?\u20e3", " ", reply)
+            spoken = re.sub(r"[*_👉📞🔥💬🤖🚀📲🎬🙏💡🎉✅•]+", " ", spoken)
+            spoken = re.sub(r"(?<!\d)10\s*जनवरी", "दस जनवरी", spoken)
             spoken = re.sub(r"\s+", " ", spoken).strip()
             log_event({"type": "web_voice_call", "in": msg, "out": reply})
             self._send_json(200, {"ok": True, "reply": reply, "spoken": spoken})
