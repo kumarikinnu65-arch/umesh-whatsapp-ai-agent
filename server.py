@@ -934,6 +934,20 @@ async function findLeads(){
             self._send_json(200, {"ok": True, "reply": reply, "spoken": spoken})
             return
 
+        if parsed.path == "/api/send-followup":
+            if str(body.get("token", "")).strip() != VERIFY_TOKEN:
+                self._send_json(403, {"ok": False, "error": "Unauthorized"})
+                return
+            to_num = _normalize_indian_phone(str(body.get("to", "")).strip())
+            msg_text = str(body.get("message", "")).strip()
+            if not to_num or not msg_text:
+                self._send_json(400, {"ok": False, "error": "Missing 'to' or 'message'"})
+                return
+            sent, info = send_whatsapp_message(to_num, msg_text)
+            log_event({"type": "manual_followup", "to": to_num, "msg": msg_text, "sent": sent, "info": info})
+            self._send_json(200 if sent else 502, {"ok": sent, "to": to_num, "info": info})
+            return
+
         if parsed.path == "/api/briefing":
             tasks = body.get("tasks") or _load_briefing_tasks()
             pitches = []
